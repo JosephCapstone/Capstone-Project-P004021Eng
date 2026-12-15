@@ -244,7 +244,7 @@ class Stage1SlamFieldsMixin:
                                      "compartment the map then has far fewer points."),
             ],
             when="Use another file for another sensor, or for your own tuned values. The "
-                 "Hesai config changes one value of the Ouster config (min_range 0.1). Its "
+                 "Hesai preset uses a 0.1–15 m range. Its "
                  "other values are not tuned for Hesai.",
             note="Keep this box filled for a map of a compartment.")
 

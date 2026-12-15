@@ -1,7 +1,6 @@
 import sys
 import unittest
 from pathlib import Path
-import numpy as np
 from pxr import Gf, Sdf, Usd, UsdGeom
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -10,7 +9,6 @@ sys.path.insert(0, str(ROOT / "pipeline/Scripts"))
 from cluster_model import (
     read_clusters,
     SceneVisibility,
-    scene_layers,
     InspectionSession,
     ClusterHighlight,
 )
@@ -81,10 +79,14 @@ class ClusterTests(unittest.TestCase):
         self.assertEqual(UsdGeom.Imageable(p).ComputeVisibility(), "invisible")
 
     def test_only_selected_box_is_highlighted_without_source_edits(self):
-        path = Path.home() / "Downloads/qtv2test_export_002.usd"
-        if not path.exists():
-            self.skipTest("Local inspection sample unavailable")
-        s = Usd.Stage.Open(str(path))
+        s, site = fixture()
+        bounds = UsdGeom.Cube.Get(s, site.GetPath().AppendChild("Bounds"))
+        bounds.CreateDisplayOpacityAttr([0.35])
+        bounds.CreateDisplayColorAttr([Gf.Vec3f(1, 0.6, 0)])
+        for index in (1, 2):
+            path = site.GetPath().GetParentPath().AppendChild(f"Site_{index:02}")
+            Sdf.CopySpec(s.GetRootLayer(), site.GetPath(), s.GetRootLayer(), path)
+            s.GetPrimAtPath(path).GetAttribute("delta:clusterId").Set(index)
         original = s.GetRootLayer().ExportToString()
         cs = read_clusters(s)
         original_colors = {

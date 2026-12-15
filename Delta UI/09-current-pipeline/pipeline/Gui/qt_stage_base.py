@@ -79,17 +79,9 @@ try:
 except ImportError:
     core = None
 
-# Matches pipeline_applet.py's own SCRIPTS_DIR/CONFIGS_DIR exactly: this
-# file lives in gui/ alongside pipeline_applet.py, project_manager.py,
-# and pipeline_core.py, with scripts/ and configs/ as SEPARATE sibling
-# folders under the project root (gui/../scripts, gui/../configs) - not
-# co-located with the Qt files themselves. Every stage file's default
-# script/config path (e.g. Stage 1's slam_kiss_icp.py,
-# kiss_icp_config_indoor.yaml) should build from these, not from
-# Path(__file__).resolve().parent, which would silently point at gui/
-# instead.
-SCRIPTS_DIR = Path(__file__).resolve().parent.parent / "scripts"
-CONFIGS_DIR = Path(__file__).resolve().parent.parent / "configs"
+# Keep the bundled directory names case-sensitive on Linux.
+SCRIPTS_DIR = Path(__file__).resolve().parent.parent / "Scripts"
+CONFIGS_DIR = Path(__file__).resolve().parent.parent / "Configs"
 
 
 def _same_value(a, b):

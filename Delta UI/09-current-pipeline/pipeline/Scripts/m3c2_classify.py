@@ -113,42 +113,17 @@ from plyfile import PlyData, PlyElement
 
 
 def find_distance_field(vertex):
-    """
-    Finds CloudCompare's M3C2 signed-distance field, not its uncertainty
-    field - both contain 'distance' in the name (e.g. 'M3C2 distance' vs
-    'distance_uncertainty'), and a naive substring search on 'distance'
-    matches the wrong one, silently. Uncertainty values are always
-    positive with no meaningful zero-crossing, so thresholding that field
-    instead of the real one flags nearly everything as "changed" - this
-    is what happened on a real run and is why the exclusion below exists.
-
-    Priority order:
-    1. Exact match for CloudCompare's standard name 'M3C2 distance'
-       (case/spacing-insensitive)
-    2. Any 'm3c2' field that isn't an uncertainty/significance field
-    3. Any 'distance' field that isn't an uncertainty field
-    4. Last resort: any field with 'distance' in the name at all
-    """
-    field_names = vertex.data.dtype.names or ()
-    normalized = {n: n.lower().replace("_", " ").strip() for n in field_names}
-
-    for n, norm in normalized.items():
-        if norm == "m3c2 distance":
-            return n
-
-    m3c2_candidates = [n for n in field_names
-                        if "m3c2" in n.lower() and "uncertain" not in n.lower()
-                        and "signif" not in n.lower()]
-    if m3c2_candidates:
-        return m3c2_candidates[0]
-
-    distance_candidates = [n for n in field_names
-                            if "distance" in n.lower() and "uncertain" not in n.lower()]
-    if distance_candidates:
-        return distance_candidates[0]
-
-    fallback = [n for n in field_names if "distance" in n.lower()]
-    return fallback[0] if fallback else None
+    """Prefer signed M3C2 distances. Uncertainty and significance are not displacements."""
+    candidates = []
+    for name in vertex.data.dtype.names or ():
+        key = name.lower().replace("_", " ").strip().removeprefix("scalar ")
+        if key == "m3c2 distance":
+            return name
+        if "uncertain" in key or "signif" in key:
+            continue
+        if "distance" in key or key == "m3c2":
+            candidates.append((0 if "m3c2" in key else 1, name))
+    return min(candidates, key=lambda item: item[0])[1] if candidates else None
 
 
 def find_uncertainty_field(vertex, distance_field_name):

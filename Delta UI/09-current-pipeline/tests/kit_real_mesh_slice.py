@@ -2,11 +2,12 @@
 import asyncio
 import gc
 import json
+import os
 import traceback
 from pathlib import Path
 import omni.kit.app
 import omni.usd
-from pxr import Gf, Sdf, Usd, UsdGeom, UsdShade
+from pxr import Gf, Usd, UsdGeom, UsdShade
 from omni.kit.viewport.utility import get_active_viewport, capture_viewport_to_file
 
 ROOT = Path(__file__).resolve().parent
@@ -18,7 +19,8 @@ async def run():
         for _ in range(30):
             await app.next_update_async()
         context = omni.usd.get_context()
-        ok, error = await context.open_stage_async('C:/Users/dylan/Downloads/Lproj_export_001.usd')
+        scene = os.environ.get("DELTA_MESH_SAMPLE", str(Path.home() / "Downloads/Lproj_export_001.usd"))
+        ok, error = await context.open_stage_async(scene)
         assert ok, error
         for _ in range(20):
             await app.next_update_async()

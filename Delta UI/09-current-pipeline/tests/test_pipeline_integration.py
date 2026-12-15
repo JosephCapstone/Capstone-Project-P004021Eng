@@ -27,12 +27,27 @@ class PipelineIntegrationTests(unittest.TestCase):
             window._show_stage(name)
         app.processEvents()
         self.assertEqual(len(window._stage_pages), 8)
-        surface = window._stage_pages["Stage 7: Surface"]
+        from qt_stage_base import CONFIGS_DIR, SCRIPTS_DIR
+        for filename in ("kiss_icp_config_indoor.yaml", "kiss_icp_config_hesai.yaml"):
+            self.assertTrue((CONFIGS_DIR / filename).is_file())
+        self.assertTrue((SCRIPTS_DIR / "slam_kiss_icp.py").is_file())
         from stage7_surface_dialog_qt import DEFAULT_BLEND_FILE, DEFAULT_BLENDER_SCRIPT
 
         self.assertTrue(DEFAULT_BLEND_FILE.is_file())
         self.assertTrue(DEFAULT_BLENDER_SCRIPT.is_file())
         window.close()
+
+    def test_import_existing_point_cloud(self):
+        from pipeline_core import import_point_cloud
+
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "input.ply"
+            output = Path(folder) / "output.ply"
+            points = np.zeros(3, dtype=[("x", "f4"), ("y", "f4"), ("z", "f4")])
+            points["x"] = [1, 2, 3]
+            PlyData([PlyElement.describe(points, "vertex")]).write(str(source))
+            import_point_cloud(source, output)
+            np.testing.assert_array_equal(PlyData.read(str(output))["vertex"]["x"], points["x"])
 
     def test_blender_command_carries_cluster_membership(self):
         from pipeline_core import build_blender_surface_command

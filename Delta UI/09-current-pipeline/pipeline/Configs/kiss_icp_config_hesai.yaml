@@ -7,7 +7,8 @@
 # kiss_icp_config_indoor.yaml with the Ouster OS0-128.
 #
 # WHAT IS DIFFERENT FROM kiss_icp_config_indoor.yaml
-#   data.min_range: 0.1  (was 0.0)
+#   data.max_range: 15.0 (indoor preset 10.0)
+#   data.min_range: 0.1 (indoor preset 0.3)
 #     The Hesai driver writes a return that did not come back as a point at
 #     exactly (0, 0, 0). Two real stationary bags had about 4900 of 57856
 #     points per frame like that. slam_kiss_icp.py already removes them when it
@@ -24,7 +25,7 @@
 #   - Vertical spacing is about 1 degree (about 5 cm at 3 m). Horizontal spacing
 #     is about 0.4 degree (about 2 cm at 3 m).
 # What is not tested: a moving recording. Tune voxel_size and max_range on a
-# recording of the QBot with a known path (see claude/SIM_AND_SLAM_NOTES.md).
+# recording of the QBot with a known path.
 
 adaptive_threshold:
   fixed_threshold: null

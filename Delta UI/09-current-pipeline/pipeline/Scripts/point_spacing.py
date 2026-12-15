@@ -31,11 +31,14 @@ def main():
                               "speed on very large clouds. Default: 200000")
     args = parser.parse_args()
 
+    if args.sample_size < 2:
+        parser.error("--sample-size must be at least 2")
+
     print(f"Loading: {args.input}")
     pcd = o3d.io.read_point_cloud(str(args.input))
     n = len(pcd.points)
-    if n == 0:
-        print("ERROR: cloud has zero points.")
+    if n < 2:
+        print("ERROR: spacing requires at least two points.")
         return 1
     print(f"  {n} points loaded.")
 

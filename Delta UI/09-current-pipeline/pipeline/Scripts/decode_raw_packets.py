@@ -723,8 +723,8 @@ def decode_lidar_packets(input_path, output_path, lidar_topic, metadata_topic,
     if not write_point_time:
         print("  No point time written (--no-point-time). KISS-ICP will run WITHOUT deskew.")
     elif n_scans_with_time == n_scans:
-        print(f"  Point time written for every scan (field 't', ns from the first "
-              f"column). KISS-ICP can deskew.")
+        print("  Point time written for every scan (field 't', ns from the first "
+              "column). KISS-ICP can deskew.")
     else:
         print(f"  WARNING: point time written for {n_scans_with_time} of {n_scans} scans "
               f"({time_problem}). KISS-ICP runs WITHOUT deskew for the other scans.")

@@ -296,7 +296,7 @@ class Stage3CleanupFieldsMixin:
                         "in Stage 5 (Diff) won't have a real registration-error value "
                         "to use. Leave that field blank there rather than entering 0.")
                 elif resolved:
-                    sidecar = core.save_rms_sidecar(resolved, rms, log_path)
+                    core.save_rms_sidecar(resolved, rms, log_path)
                     sidecar_path = Path(resolved).with_name(Path(resolved).stem + "_rms.json")
                     resolved_state.setdefault("extra_fields", {})["icp_rms"] = rms
                     if active_pipeline is not None:

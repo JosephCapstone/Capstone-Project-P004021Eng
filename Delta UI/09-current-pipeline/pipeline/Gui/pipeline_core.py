@@ -227,14 +227,7 @@ def run_streaming(cmd, on_line, on_done, cwd=None, on_process=None):
 
     def worker():
         try:
-            use_shell = sys.platform.startswith("win")
-            # On Windows, passing a list with shell=True has unreliable
-            # interaction with cmd.exe's own quote-handling - paths with
-            # spaces can get split into multiple arguments. Building the
-            # fully-quoted command string ourselves via list2cmdline (the
-            # same quoting Windows' CreateProcess expects) and passing that
-            # string directly is the documented, reliable approach.
-            cmd_to_run = subprocess.list2cmdline(cmd) if use_shell else cmd
+            # Pass filenames as literal arguments, including Windows paths with & or %.
             # PYTHONUNBUFFERED - without this, a Python-based subprocess's
             # own print() calls sit in ITS internal stdout buffer (since
             # stdout isn't a real terminal once piped like this) until that
@@ -250,19 +243,19 @@ def run_streaming(cmd, on_line, on_done, cwd=None, on_process=None):
             env = os.environ.copy()
             env["PYTHONUNBUFFERED"] = "1"
             popen_kwargs = {}
-            if not use_shell:
+            if not sys.platform.startswith("win"):
                 # POSIX only: put the child in its own process group, so
                 # terminate_process_tree() can stop it AND anything it
                 # started with one os.killpg() call. Windows uses
                 # taskkill /T instead (see terminate_process_tree()).
                 popen_kwargs["start_new_session"] = True
             process = subprocess.Popen(
-                cmd_to_run,
+                cmd,
                 cwd=cwd,
-                shell=use_shell,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
                 text=True,
+                errors="replace",
                 bufsize=1,
                 env=env,
                 **popen_kwargs,
@@ -291,10 +284,7 @@ def terminate_process_tree(process):
     started. Returns True if a stop was sent, False if the process had
     already exited (or process is None).
 
-    Why a plain process.kill() is not enough: on Windows, run_streaming()
-    uses shell=True, so `process` is cmd.exe and the real tool
-    (python.exe, CloudCompare.exe) is its CHILD. Killing cmd.exe alone
-    leaves the real tool running as an orphan. `taskkill /T` stops the
+    Tools can launch helper processes. On Windows, taskkill /T stops the
     whole tree. On POSIX, run_streaming() starts the child in its own
     process group, so one os.killpg() does the same job.
 
@@ -469,15 +459,23 @@ def inspect_rosbag_topics(bag_folder):
 
     try:
         data = yaml.safe_load(metadata_path.read_text(encoding="utf-8"))
-    except yaml.YAMLError:
+    except (yaml.YAMLError, OSError, UnicodeDecodeError):
         return None
 
-    bag_info = (data or {}).get("rosbag2_bagfile_information", {}) or {}
-    raw_topics = bag_info.get("topics_with_message_count", []) or []
+    if not isinstance(data, dict):
+        return None
+    bag_info = data.get("rosbag2_bagfile_information")
+    if not isinstance(bag_info, dict):
+        return None
+    raw_topics = bag_info.get("topics_with_message_count", [])
+    if not isinstance(raw_topics, list):
+        return None
 
     topics = []
     for entry in raw_topics:
-        meta = entry.get("topic_metadata", {}) or {}
+        meta = entry.get("topic_metadata") if isinstance(entry, dict) else None
+        if not isinstance(meta, dict) or not isinstance(meta.get("name"), str):
+            return None
         topics.append({
             "name": meta.get("name"),
             "type": meta.get("type"),
@@ -740,9 +738,11 @@ def _read_kiss_icp_config_value(config_path, section, key):
         return None
     try:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (yaml.YAMLError, OSError):
+    except (yaml.YAMLError, OSError, UnicodeDecodeError):
         return None
-    section_data = (data or {}).get(section, {}) or {}
+    section_data = data.get(section) if isinstance(data, dict) else None
+    if not isinstance(section_data, dict):
+        return None
     value = section_data.get(key)
     return float(value) if isinstance(value, (int, float)) else None
 
@@ -2842,7 +2842,7 @@ def import_point_cloud(input_path, output_path):
     """
     Makes the standard point cloud PLY file (element 'vertex', x/y/z and the
     other standard names) from a PLY file that the stages cannot read as it
-    is. It calls normalize_ply() of scripts/import_pointcloud.py. Returns the
+    is. It calls normalize_ply() of Scripts/import_pointcloud.py. Returns the
     result dict of that function (see the script for the keys).
 
     Raises ValueError with a text for the user if the file cannot be used.
@@ -2851,7 +2851,7 @@ def import_point_cloud(input_path, output_path):
     """
     import importlib.util
 
-    script = Path(__file__).resolve().parent.parent / "scripts" / "import_pointcloud.py"
+    script = Path(__file__).resolve().parent.parent / "Scripts" / "import_pointcloud.py"
     if not script.is_file():
         raise ValueError(f"The script import_pointcloud.py was not found: {script}")
     spec = importlib.util.spec_from_file_location("delta_import_pointcloud", script)
@@ -2920,4 +2920,4 @@ def ply_header_problem(path):
         "but memory is not the problem.\n\n"
         f"The file has: {found}\n\n"
         "Import the file first: use New Project or New Scan with this .ply file, or run "
-        "scripts/import_pointcloud.py --input <file> --output <new file>.")
+        "Scripts/import_pointcloud.py --input <file> --output <new file>.")

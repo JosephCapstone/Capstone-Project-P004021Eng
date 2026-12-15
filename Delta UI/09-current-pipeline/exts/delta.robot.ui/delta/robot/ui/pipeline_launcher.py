@@ -14,13 +14,19 @@ def pipeline_python():
     """Locate the separate Python environment used for processing."""
     override = os.environ.get("DELTA_PIPELINE_PYTHON")
     path = (
-        Path(override)
+        Path(override).expanduser().absolute()
         if override
         else BUILD_ROOT
         / ".venv"
         / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     )
     if not path.is_file():
+        if override:
+            raise RuntimeError(f"DELTA_PIPELINE_PYTHON points to a missing file: {path}")
+        if os.name != "nt":
+            raise RuntimeError(
+                "Create .venv with Python 3.12 and install pipeline/requirements.txt."
+            )
         raise RuntimeError(
             "Run SETUP_PROCESSING.bat in this build before opening the processing pipeline."
         )

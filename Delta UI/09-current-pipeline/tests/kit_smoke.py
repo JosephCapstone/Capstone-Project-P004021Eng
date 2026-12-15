@@ -224,7 +224,7 @@ async def smoke():
         for _ in range(5):
             await app.next_update_async()
         assert ext._site_names == {}, "Temporary names must not leak into another scene"
-        from pxr import UsdGeom, Sdf, Gf
+        from pxr import UsdGeom, Sdf
 
         stage = context.get_stage()
         site = UsdGeom.Xform.Define(stage, "/World/DamageSites/Site_00")

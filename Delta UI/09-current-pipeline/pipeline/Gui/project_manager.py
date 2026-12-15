@@ -278,6 +278,18 @@ def _to_relative(project, path):
     return str(path).replace(os.sep, "/")
 
 
+def _dated_id(label):
+    """A label is one folder name and also forms part of output filenames."""
+    if not label.strip() or label in (".", "..") or any(c in label for c in '/\\:*?"<>|[]'):
+        raise ProjectError("Use a name without path separators, wildcards or reserved characters.")
+    return f"{label}_{_today_str()}"
+
+
+def _check_recording_location(source, destination):
+    if source.is_dir() and destination.resolve().is_relative_to(source.resolve()):
+        raise ProjectError("Choose a project location outside the recording folder.")
+
+
 def _copy_source(source_path, dest_path):
     if source_path.is_dir():
         shutil.copytree(source_path, dest_path)
@@ -302,10 +314,7 @@ def _import_raw_source(source_path, dest_path, link_raw):
     elif link_raw == "move":
         shutil.move(str(source_path), str(dest_path))
     elif link_raw == "link":
-        if source_path.is_dir():
-            os.symlink(source_path, dest_path, target_is_directory=True)
-        else:
-            os.symlink(source_path, dest_path)
+        os.symlink(source_path.absolute(), dest_path, target_is_directory=source_path.is_dir())
     else:
         raise ProjectError("link_raw must be 'copy', 'move', or 'link'")
 
@@ -352,11 +361,12 @@ def create_project(root_dir, compartment_name, source_path, source_type, link_ra
     if not source_path.exists():
         raise ProjectError(f"Source file/folder does not exist: {source_path}")
 
-    project_id = f"{compartment_name}_{_today_str()}"
+    project_id = _dated_id(compartment_name)
 
     root = Path(root_dir) / project_id
     if root.exists():
         raise ProjectError(f"Project folder already exists: {root}")
+    _check_recording_location(source_path, root)
     root.mkdir(parents=True)
 
     baseline_root = root / "baseline"
@@ -412,13 +422,14 @@ def add_scan(project, label, source_path, source_type, link_raw="copy"):
     if not source_path.exists():
         raise ProjectError(f"Source file/folder does not exist: {source_path}")
 
-    scan_id = f"{label}_{_today_str()}"
+    scan_id = _dated_id(label)
     if scan_id in project.data.get("scans", {}):
         raise ProjectError(f"A scan named '{scan_id}' already exists in this project.")
 
     scan_root = project.root / "scans" / scan_id
     if scan_root.exists():
         raise ProjectError(f"Scan folder already exists: {scan_root}")
+    _check_recording_location(source_path, scan_root)
     _make_raw_and_stage_folders(scan_root, BASELINE_SCAN_STAGE_FOLDERS)
 
     raw_dest = scan_root / RAW_FOLDER / source_path.name
@@ -501,7 +512,7 @@ def create_project_from_cloud(root_dir, compartment_name, source_path, normalize
     if not source_path.is_file():
         raise ProjectError(f"Source file does not exist: {source_path}")
 
-    project_id = f"{compartment_name}_{_today_str()}"
+    project_id = _dated_id(compartment_name)
     root = Path(root_dir) / project_id
     if root.exists():
         raise ProjectError(f"Project folder already exists: {root}")
@@ -557,7 +568,7 @@ def add_scan_from_cloud(project, label, source_path, normalize, link_raw="copy")
     if not source_path.is_file():
         raise ProjectError(f"Source file does not exist: {source_path}")
 
-    scan_id = f"{label}_{_today_str()}"
+    scan_id = _dated_id(label)
     if scan_id in project.data.get("scans", {}):
         raise ProjectError(f"A scan named '{scan_id}' already exists in this project.")
     scan_root = project.root / "scans" / scan_id
@@ -652,7 +663,7 @@ def add_diff(project, label, reference, comparison):
     if comparison not in project.data.get("scans", {}):
         raise ProjectError(f"comparison must be an existing scan ID, got '{comparison}'")
 
-    diff_id = f"{label}_{_today_str()}"
+    diff_id = _dated_id(label)
     if diff_id in project.data.get("diffs", {}):
         raise ProjectError(f"A diff named '{diff_id}' already exists in this project.")
 
@@ -671,10 +682,7 @@ def add_diff(project, label, reference, comparison):
 
 
 def load_project(project_root):
-    """Reads project.json from a folder. Raises ProjectError if the file
-    is missing or its schema_version doesn't match what this code expects
-    (Version 1 project files are not compatible - Section 16 - and need
-    to be re-imported by hand as a new Version 2 baseline)."""
+    """Read project.json, reporting file and format errors as ProjectError."""
     root = Path(project_root)
     project_json_path = root / "project.json"
     if not project_json_path.exists():
@@ -682,22 +690,33 @@ def load_project(project_root):
 
     try:
         data = json.loads(project_json_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError) as e:
+        raise ProjectError(f"Could not read {project_json_path}: {e}") from e
     except json.JSONDecodeError as e:
-        raise ProjectError(f"project.json in {root} is not valid JSON: {e}")
+        raise ProjectError(f"project.json in {root} is not valid JSON: {e}") from e
+
+    if not isinstance(data, dict):
+        raise ProjectError(f"project.json in {root} must contain a JSON object.")
 
     version = data.get("schema_version")
     if version != SCHEMA_VERSION:
         raise ProjectError(
             f"Project schema version mismatch: file has {version!r}, this code "
-            f"expects {SCHEMA_VERSION}. There is no automatic migration between "
-            f"schema versions - a project created under an older version needs "
-            f"to be re-imported by hand as a new baseline. (Version 1 -> 2: "
-            f"PROJECT_SCHEMA_v2.md Section 16. Version 2 -> 3: baseline/scan "
-            f"stage folder numbers changed - raw import moved from '01_raw' to "
-            f"'00_raw' and every stage folder shifted down by one to match its "
-            f"own stage number directly; deliberately not migrated, since every "
-            f"schema_version 2 project so far has been test data.)"
+            f"expects {SCHEMA_VERSION}. Re-import older projects as a new baseline."
         )
+
+    if not isinstance(data.get("compartment"), str):
+        raise ProjectError("project.json is missing a valid compartment name.")
+    entries = [data.get("baseline")]
+    for group in ("scans", "diffs"):
+        records = data.get(group, {})
+        if not isinstance(records, dict):
+            raise ProjectError(f"Invalid {group} collection in project.json.")
+        entries.extend(records.values())
+    for entry in entries:
+        stages = entry.get("stages") if isinstance(entry, dict) else None
+        if not isinstance(stages, dict) or not all(isinstance(v, dict) for v in stages.values()):
+            raise ProjectError("Invalid or missing pipeline stages in project.json.")
 
     return Project(data, root)
 

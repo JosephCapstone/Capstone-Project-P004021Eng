@@ -1,8 +1,10 @@
 """Check that processing launches in its own Python environment."""
 
+from contextlib import chdir
 import os
 from pathlib import Path
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -13,6 +15,20 @@ import pipeline_launcher
 
 class PipelineLauncherTests(unittest.TestCase):
 
+    def test_relative_override_keeps_virtualenv_path(self):
+        with tempfile.TemporaryDirectory() as folder, chdir(folder):
+            python = Path.cwd() / "python"
+            python.touch()
+            with patch.dict(os.environ, {"DELTA_PIPELINE_PYTHON": os.path.relpath(python)}):
+                self.assertEqual(pipeline_launcher.pipeline_python(), python)
+
+    def test_missing_override_identifies_setting(self):
+        with tempfile.TemporaryDirectory() as folder:
+            with patch.dict(os.environ, {"DELTA_PIPELINE_PYTHON": str(Path(folder) / "missing")}):
+                with self.assertRaisesRegex(RuntimeError, "DELTA_PIPELINE_PYTHON"):
+                    pipeline_launcher.pipeline_python()
+
+    @patch.dict(os.environ, {"DELTA_PIPELINE_PYTHON": sys.executable})
     def test_builder_launches_original_app_in_separate_environment(self):
         with patch.dict(
             os.environ,
@@ -23,7 +39,9 @@ class PipelineLauncherTests(unittest.TestCase):
                 "QT_QPA_PLATFORM_PLUGIN_PATH": "isaac-platform",
             },
         ):
-            with patch.object(pipeline_launcher.subprocess, "Popen") as launch:
+            with tempfile.TemporaryDirectory() as folder, patch.object(
+                pipeline_launcher, "BUILD_ROOT", Path(folder)
+            ), patch.object(pipeline_launcher.subprocess, "Popen") as launch:
                 pipeline_launcher.launch_pipeline()
         args, kwargs = launch.call_args
         self.assertEqual(

@@ -21,6 +21,22 @@ class CloudIOTests(unittest.TestCase):
             find_distance_field(PlyElement.describe(vertex, "vertex")), "M3C2_distance"
         )
 
+    def test_standalone_readers_reject_metadata_as_distance(self):
+        import extract_damage_detail
+        import m3c2_classify
+        import usd_export
+
+        fields = [("distance_uncertainty", "f4"), ("M3C2_significance", "f4"),
+                  ("M3C2_point_count", "i4")]
+        for reader in (find_distance_field, extract_damage_detail.find_distance_field,
+                       m3c2_classify.find_distance_field, usd_export.find_distance_field):
+            with self.subTest(module=reader.__module__):
+                metadata = PlyElement.describe(np.zeros(1, dtype=fields), "vertex")
+                self.assertIsNone(reader(metadata))
+                mixed = fields + [("distance", "f4"), ("scalar_M3C2_distance", "f4")]
+                self.assertEqual(reader(PlyElement.describe(np.zeros(1, dtype=mixed), "vertex")),
+                                 "scalar_M3C2_distance")
+
     def test_change_field_keeps_direction_when_present(self):
         vertex = np.zeros(1, dtype=[("M3C2_distance", "f4"), ("change_inward", "f4")])
         element = PlyElement.describe(vertex, "vertex")

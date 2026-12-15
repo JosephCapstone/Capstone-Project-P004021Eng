@@ -402,9 +402,9 @@ def main():
               f"mistake. Check the leveled result carefully, and consider a looser "
               f"--horizontal-threshold or a tighter --distance-threshold.")
     else:
-        print(f"\nChosen as floor: the LOWEST of the horizontal candidates above "
-              f"(picking the lowest, not the biggest, avoids a real ceiling - which "
-              f"can have more points than the floor - winning instead).")
+        print("\nChosen as floor: the LOWEST of the horizontal candidates above "
+              "(picking the lowest, not the biggest, avoids a real ceiling - which "
+              "can have more points than the floor - winning instead).")
     print(f"  {floor['count']} points, normal={np.round(floor['normal'], 3)}, "
           f"Z={floor['centroid'][2]:.3f}")
     if abs(floor["normal"][2]) < 0.5:
@@ -418,7 +418,7 @@ def main():
 
     rotation_angle_deg = np.degrees(np.arccos(np.clip((np.trace(R) - 1) / 2, -1, 1)))
     print(f"\nApplied rotation: {rotation_angle_deg:.2f} degrees")
-    print(f"Floor now at Z=0 by construction.")
+    print("Floor now at Z=0 by construction.")
 
     below = find_below_floor(np.asarray(pcd.points), margin=args.below_floor_margin,
                              cell=args.floor_cell, link=args.below_floor_link,
