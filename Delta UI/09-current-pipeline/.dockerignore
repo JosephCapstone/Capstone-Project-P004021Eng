@@ -1,0 +1,10 @@
+**
+!pipeline/requirements.txt
+!pipeline/Gui/*.py
+!pipeline/Gui/*.ui
+!pipeline/Gui/about_content.json
+!pipeline/Configs/kiss_icp_config_*.yaml
+!pipeline/Configs/ExtraDownsampling.blend
+!pipeline/Scripts/*.py
+!exts/delta.robot.ui/delta/robot/ui/*.py
+!tests/*.py

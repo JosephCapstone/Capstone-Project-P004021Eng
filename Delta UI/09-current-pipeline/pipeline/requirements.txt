@@ -1,5 +1,5 @@
 # D.E.L.T.A. pipeline - Qt build - Python packages.
-# Use Python 3.11 or 3.12. Some packages (open3d) have no wheels for newer versions.
+# Use Python 3.12 to match the processing setup and Docker image.
 # Install from the folder that contains this file:
 #     python -m pip install -r requirements.txt
 
@@ -14,7 +14,7 @@ scipy
 
 # Stage 1 (SLAM)
 ouster-sdk        # provides ouster-cli (Ouster CLI backend)
-rosbags           # ROS bag reading (Stage 1 reader and decode_raw_packets.py). Tested with 0.9.23 and 0.11.0. ouster-sdk installs 0.9.x. No version limit needed.
+rosbags           # ROS bag reading (Stage 1 reader and decode_raw_packets.py). Tested with 0.9.23 and 0.11.0.
 pyyaml            # KISS-ICP config labels in Stage 1
 kiss-icp==1.2.3   # slam_kiss_icp.py (including --map-max-range) is verified against this version
 
