@@ -34,3 +34,6 @@ Thumbs.db
 # Runtime output
 *.log
 *.pid
+qbot_navigation_visualization/tools/run_raw_ring_capture.sh
+qbot_navigation_visualization/tools/run_mapping_capture.sh
+qbot_navigation_visualization/scripts/delta_mapping_worker
