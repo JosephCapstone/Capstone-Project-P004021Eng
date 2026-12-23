@@ -16,13 +16,9 @@ def generate_launch_description():
         str(package_share / "launch" / "wsl_navigation_visualization.launch.py")
     )
 
-    cloud_topic = LaunchConfiguration("cloud_topic")
     scan_topic = LaunchConfiguration("scan_topic")
     imu_topic = LaunchConfiguration("imu_topic")
-    output_frame = LaunchConfiguration("output_frame")
-    restamp_local_output = LaunchConfiguration("restamp_local_output")
     start_bridge = LaunchConfiguration("start_bridge")
-    start_visualization = LaunchConfiguration("start_visualization")
     use_sim_time = LaunchConfiguration("use_sim_time")
     map_resolution = LaunchConfiguration("map_resolution")
     map_publish_period = LaunchConfiguration("map_publish_period")
@@ -33,14 +29,9 @@ def generate_launch_description():
 
     visualization = IncludeLaunchDescription(
         visualization_launch,
-        condition=IfCondition(start_visualization),
+        condition=IfCondition(start_bridge),
         launch_arguments={
-            "cloud_topic": cloud_topic,
-            "scan_topic": scan_topic,
-            "output_frame": output_frame,
-            "restamp_output": restamp_local_output,
             "use_sim_time": use_sim_time,
-            "start_bridge": start_bridge,
         }.items(),
     )
 
@@ -104,24 +95,9 @@ def generate_launch_description():
 
     return LaunchDescription(
         [
-            DeclareLaunchArgument("cloud_topic", default_value="/ouster/points_viz"),
             DeclareLaunchArgument("scan_topic", default_value="/ouster/scan"),
             DeclareLaunchArgument("imu_topic", default_value="/ouster/imu"),
-            DeclareLaunchArgument(
-                "output_frame",
-                default_value="os_lidar",
-                description="Frame for the unchanged current-scan local map",
-            ),
-            DeclareLaunchArgument("restamp_local_output", default_value="false"),
             DeclareLaunchArgument("start_bridge", default_value="true"),
-            DeclareLaunchArgument(
-                "start_visualization",
-                default_value="true",
-                description=(
-                    "Start the local LiDAR processor and Foxglove launch. Set false "
-                    "when they are already running in a separate terminal."
-                ),
-            ),
             DeclareLaunchArgument("use_sim_time", default_value="false"),
             DeclareLaunchArgument("map_resolution", default_value="0.05"),
             DeclareLaunchArgument("map_publish_period", default_value="1.0"),

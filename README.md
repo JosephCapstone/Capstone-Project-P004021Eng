@@ -1,62 +1,34 @@
-# Capstone-Project-P004021Eng
+# D.E.L.T.A.
 
-GitHub repository for D.E.L.T.A. (Explain what it does ...)
+D.E.L.T.A. compares LiDAR scans of a compartment to identify and visualise potential damage.
 
-## Project Overview
-The project consists of three main components:
-- QBot Platform - software and configuration for operating the physical hardware
-- Processing Pipline - processing of data collected
-- Nvidia Omniverse - visualisation
+Record a baseline scan, then scan the same compartment again. The processing pipeline compares the scans and exports a USD scene for inspection in NVIDIA Isaac Sim.
 
-The three components work together to ... (broad strokes explanation)
+## Project structure
 
-## Project Structure
-### QBot_Platform
-The `QBot_Platform` folder contains the software and configuration required to operate the physical QBot hardware and collect sensor data.
+The software is distributed across the following branches. Open the guide for the component you need.
 
-See ['QBot_Platform README.md'](QBot_Platform/README.md) for furthur infomation.
+| Branch | Software | Documentation |
+| --- | --- | --- |
+| [main](QBot_Platform/) | QBot control, camera feed and LiDAR recording | [QBot Platform](QBot_Platform/README.md) |
+| [Lidar-Sim](https://github.com/JosephCapstone/Capstone-Project-P004021Eng/tree/Lidar-Sim/Compartment%20Sim%20V2) | Room generation, simulated damage and LiDAR scans | [Simulated LiDAR Scan – Operator Guide](https://github.com/JosephCapstone/Capstone-Project-P004021Eng/blob/Lidar-Sim/Compartment%20Sim%20V2/SIM_LIDAR_GUIDE.md) |
+| [QT-Processing-PipelineV2](https://github.com/JosephCapstone/Capstone-Project-P004021Eng/tree/QT-Processing-PipelineV2) | Standalone Qt processing application | [PC Setup Guide](https://github.com/JosephCapstone/Capstone-Project-P004021Eng/blob/QT-Processing-PipelineV2/QT-Processing-PipelineV2/pc_setup_guide.md) |
+| [DELTA-UI-v09](https://github.com/JosephCapstone/Capstone-Project-P004021Eng/tree/DELTA-UI-v09) | Isaac Sim viewer and associated processing pipeline | [DELTA UI 09](https://github.com/JosephCapstone/Capstone-Project-P004021Eng/blob/DELTA-UI-v09/Delta%20UI/09-current-pipeline/README.md) |
 
-### Processing Pipeline
-The `Processing_Pipeline` folder contains the scripts and files required to process and analyse the data collected
+## Room generation and LiDAR simulation
 
-(At some point move all processing pipeline related things into this folder)
+To test the pipeline without a physical sensor, select the `Lidar-Sim` branch and open `Compartment Sim V2`.
 
-See ['Processing_Pipeline README.md'](Processing_Pipeline/README.md) for furthur infomation.
+1. Run `make_demo_compartment.py` to generate a baseline mesh, a damaged mesh and a sensor path.
+2. Run `sim_lidar_from_mesh.py` for each mesh using the same waypoint file.
+3. Open each resulting ROS 2 bag in Stage 1 (SLAM) using KISS-ICP and the `/ouster/points` topic.
 
-### Nvidia Omniverse
-The `Nvidia_Omniverse` folder contains the scripts and files associated with visualisation in NVIDIA Omniverse.
+The [operator guide](https://github.com/JosephCapstone/Capstone-Project-P004021Eng/blob/Lidar-Sim/Compartment%20Sim%20V2/SIM_LIDAR_GUIDE.md) covers room geometry, damage types, scan settings and ground truth.
 
-(At some point move all Nvidia Omniverse scripts/files into this folder)
+## Platform integration
 
-See ['Nvidia_Omniverse README.md'](Nvidia_Omniverse/README.md') for furthur infomation.
+The project used a Quanser QBot Platform with its built-in RGB camera and either a Hesai XT32 or an Ouster OS0-128 LiDAR. The Hesai is selected by default. Live 2D mapping is available with the Ouster only.
 
+The processing pipeline works independently of the QBot. To use another platform, first record a ROS 2 bag with a supported LiDAR point cloud and check that Stage 1 produces a map. To use the control interface, adapt the launch and recording scripts, remote connection and topic checks for the new platform.
 
-# Everything below here is old and needs to be updated
-
-### Joseph mapping UI
-
-The mapping-enabled UI is kept separate from the original DeltaUI:
-
-- `QBot_Platform/DeltaUI` is the unchanged original application.
-- `QBot_Platform/DeltaUI_Joseph` adds QBot/recording state checks, live 2D
-  mapping, map preview, save/cancel controls, and the WSL mapping worker.
-
-Start with [LAB_QUICK_START.md](LAB_QUICK_START.md). The full Windows, WSL,
-Jetson, Foxglove, and troubleshooting procedure is in
-[docs/live_mapping_lab_guide.md](docs/live_mapping_lab_guide.md), while the
-backend and state model are documented in
-[docs/delta_ui_mapping.md](docs/delta_ui_mapping.md).
-
-The existing Jetson `run_qbot.sh` and recording workflow remain unchanged.
-
-### QBot Platform
-The [QBot_Platform](QBot_Platform) folder includes everything pertaning to the operation of the physical hardware:
-- 'QBot_Platform/qbot_platform' includes all the modified ROS2 Package files including
-  - 'launch'
-  - 'src'
-  - 'CMakeLists.txt'
-  - 'package.xml
-- DeltaUI Files
-- Run scripts for
-  - run_qbot.sh activates the QBot Platform and Ouster OS0 LiDAR
-  - run_record.sh begins a rosbag recording of relevant topics for processing
+See [Using another platform](QBot_Platform/README.md#using-another-platform) for the interfaces used by the QBot implementation.

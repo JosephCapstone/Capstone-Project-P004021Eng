@@ -40,13 +40,13 @@ def show_infomation(parent):
         """)
 
     description_label = QLabel(
-        "D.E.L.T.A is ..."
+        "D.E.L.T.A. compares LiDAR scans of a compartment to identify potential damage."
     )
 
     description_label.setWordWrap(True)
 
     github_label = QLabel('<a href="https://github.com/JosephCapstone/Capstone-Project-P004021Eng">'
-                          "Github Repository"
+                          "GitHub Repository"
                           "</a>"
     )
 
@@ -319,10 +319,10 @@ class DeltaUI(QMainWindow):
         )
         self.start_mapping_button.setEnabled(mapping_state == "ready")
         self.finish_mapping_button.setEnabled(
-            mapping_state in ("mapping", "playback_complete", "save_failed")
+            mapping_state in ("mapping", "save_failed")
         )
         self.cancel_mapping_button.setEnabled(
-            mapping_state in ("starting", "mapping", "playback_complete", "save_failed")
+            mapping_state in ("starting", "mapping", "save_failed")
         )
         self.new_map_button.setEnabled(
             mapping_state in ("saved", "cancelled", "error")
